@@ -24,6 +24,9 @@ jobs:
       - run: cargo test --locked
       - run: cargo test --locked -- --ignored
       - run: cargo build --locked --release
+      - name: Check that it doesn't need the Visual C++ runtime installed
+        run: |
+          if (Select-String -Path target/release/horizon.exe -Pattern 'VCRUNTIME\d+|MSVCP\d+' -Quiet) { throw "horizon.exe needs the Visual C++ runtime" }
       - uses: actions/upload-artifact@v4
         with:
           name: horizon

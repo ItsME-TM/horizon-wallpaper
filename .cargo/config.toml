@@ -1,0 +1,3 @@
+# Puts the Visual C++ runtime inside horizon.exe, so it starts on a PC that doesn't have it installed.
+[target.'cfg(all(windows, target_env = "msvc"))']
+rustflags = ["-C", "target-feature=+crt-static"]

@@ -46,6 +46,8 @@ const HEIGHT: f64 = 1080.0;
 const MIN_WIDTH: f64 = 1700.0;
 const LEFT: f64 = 190.0; // room for desktop icons
 const SHORE: f64 = 700.0;
+const MAX_TEXT: usize = 200; // characters in one line
+const MAX_POINTS: usize = 400; // in one hill; the feeds send 30
 const TEXT: &str = "#fff3e2";
 const SUN: &str = "#ffd79c";
 const UP: &str = "#a6d3a8";
@@ -150,15 +152,17 @@ impl Canvas {
     }
 }
 
+/// Text safe to put in the SVG. Longer than any screen shows, it is cut: a broken feed must not hold up the drawing.
 fn escape(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    for c in text.chars() {
+    let mut out = String::new();
+    for c in text.chars().take(MAX_TEXT) {
         match c {
             '&' => out.push_str("&amp;"),
             '<' => out.push_str("&lt;"),
             '>' => out.push_str("&gt;"),
             '"' => out.push_str("&quot;"),
-            c if c.is_control() => out.push(' '),
+            // XML allows neither, and one of them would make the whole picture unreadable.
+            c if c.is_control() || matches!(c, '\u{fffe}' | '\u{ffff}') => out.push(' '),
             c => out.push(c),
         }
     }
@@ -219,7 +223,7 @@ fn clock(minutes: u32) -> String {
 
 /// A hill whose top edge is the data: highest value at `top`, lowest at `bottom`. Returns the points.
 fn ridge(values: &[f64], from: f64, to: f64, top: f64, bottom: f64) -> Vec<(f64, f64)> {
-    let values: Vec<f64> = values.iter().copied().filter(|v| v.is_finite()).collect();
+    let values: Vec<f64> = values[values.len().saturating_sub(MAX_POINTS)..].iter().copied().filter(|v| v.is_finite()).collect();
     if values.len() < 2 {
         let middle = (top + bottom) / 2.0;
         return vec![(from, middle), (to, middle)];
@@ -776,6 +780,23 @@ mod tests {
         let picture = svg(&now(11, 42), None, Some(&life), (1920, 1080));
         assert!(!picture.contains("<image"));
         resvg::usvg::Tree::from_str(&picture, &resvg::usvg::Options::default()).expect("valid svg");
+    }
+
+    #[test]
+    fn odd_or_endless_feeds_still_draw() {
+        let long = "A".repeat(400_000);
+        let (mut market, mut life) = (sample_market(), sample_life());
+        market.sectors[0].name = long.clone();
+        market.rising[0].symbol = long.clone();
+        market.index.as_mut().unwrap().history = [1.0, 2.0].repeat(80_000);
+        life.focus_days = [1.0, 2.0].repeat(80_000);
+        life.tasks = vec![Task { title: "a\u{fffe}b\u{ffff}c".into(), ..Default::default() }];
+        life.tomorrow = vec!["a\u{ffff}b".into(), long];
+        for hour in [11, 20] {
+            let picture = svg(&now(hour, 42), Some(&market), Some(&life), (1920, 1080));
+            assert!(picture.len() < 100_000, "{hour}: {} bytes", picture.len());
+            resvg::usvg::Tree::from_str(&picture, &resvg::usvg::Options::default()).expect("valid svg");
+        }
     }
 
     #[test]
