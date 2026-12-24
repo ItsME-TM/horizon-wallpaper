@@ -13,6 +13,7 @@ A lightweight live wallpaper for Windows 10 and 11. It draws your market, tasks 
 | The sun and its path | The time, and today's tasks | Flow State |
 | Campfires | Calories burned, today and each day this week | Flow State |
 | Stars (evening) | Training days in a row | Flow State |
+| Footprints and heart | Steps and average heart rate today, and steps each day this week (evening) | Flow State |
 
 Market hours show from 06:00, evening from 18:00. You can fix either one from the tray icon.
 

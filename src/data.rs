@@ -90,6 +90,8 @@ pub struct Life {
     pub focus_today: u32,
     pub focus_days: Vec<f64>,
     pub training: Training,
+    /// None when Flow State doesn't send it.
+    pub body: Option<Body>,
     pub games: Games,
     pub free_games: u32,
     pub books: Books,
@@ -124,6 +126,17 @@ pub struct Training {
     /// Monday to Sunday; none for days still to come.
     pub week: Vec<Option<u32>>,
     pub weeks: Vec<f64>,
+}
+
+/// From the phone and the band. None where no number has arrived, which isn't the same as 0.
+#[derive(Deserialize, Default, Clone, Debug)]
+#[serde(default, rename_all = "camelCase")]
+pub struct Body {
+    pub steps_today: Option<u32>,
+    /// The day's average, in beats a minute.
+    pub heart_today: Option<u32>,
+    /// Monday to Sunday.
+    pub steps_week: Vec<Option<u32>>,
 }
 
 #[derive(Deserialize, Default, Clone, Debug)]
@@ -163,6 +176,16 @@ mod tests {
     fn unknown_and_missing_fields_are_fine() {
         let market: Market = serde_json::from_str(r#"{"version":9,"new":[1],"index":null}"#).unwrap();
         assert!(market.index.is_none());
+    }
+
+    #[test]
+    fn steps_and_heart_rate_can_be_missing() {
+        let load = |json: &str| serde_json::from_str::<Life>(json).unwrap().body;
+        assert!(load("{}").is_none());
+        assert!(load(r#"{"body":null}"#).is_none());
+        let body = load(r#"{"body":{"stepsToday":941,"heartToday":null,"stepsWeek":[7370,null]}}"#).unwrap();
+        assert_eq!((body.steps_today, body.heart_today), (Some(941), None));
+        assert_eq!(body.steps_week, [Some(7370), None]);
     }
 
     #[test]

@@ -102,6 +102,19 @@
    1590
   ]
  },
+ "body": {
+  "stepsToday": 6480,
+  "heartToday": 72,
+  "stepsWeek": [
+   7920,
+   5310,
+   8450,
+   6480,
+   null,
+   null,
+   null
+  ]
+ },
  "games": {
   "playing": 3,
   "finished": 14
