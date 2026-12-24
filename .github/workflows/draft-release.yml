@@ -1,0 +1,43 @@
+# One-time job: puts the horizon.exe that the Build run on main made and tested into a draft release.
+name: Draft release
+
+on:
+  push:
+    branches: [claude/project-thread-hinvht]
+
+permissions:
+  contents: write
+  actions: read
+
+env:
+  GH_TOKEN: ${{ github.token }}
+  GH_REPO: ${{ github.repository }}
+  RUN_ID: "51602624783"
+  COMMIT: df366a39df5d966a0855b237a905c581653ac8bf
+
+jobs:
+  draft:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - name: Get the tested program
+        run: |
+          gh run watch "$RUN_ID" --exit-status --interval 15 > /dev/null
+          test "$(gh run view "$RUN_ID" --json headSha --jq .headSha)" = "$COMMIT"
+          gh run download "$RUN_ID" --name horizon --dir out
+          sha256sum out/horizon.exe
+      - name: Start it in a window on real Windows
+        shell: pwsh
+        run: |
+          $p = Start-Process out/horizon.exe -ArgumentList '--window' -PassThru
+          Start-Sleep 10
+          $p.Refresh()
+          if ($p.HasExited) { throw "horizon.exe stopped with code $($p.ExitCode)" }
+          "Running after 10 s, window title: '$($p.MainWindowTitle)'"
+          $p.Modules | Where-Object ModuleName -match 'vcruntime|msvcp|ucrt' | Select-Object ModuleName, FileName | Format-List
+          Stop-Process -Id $p.Id
+      - name: Save it in a draft release
+        run: gh release create v0.1.0 out/horizon.exe --draft --target "$COMMIT" --title "Horizon 0.1.0" --notes "Draft"
