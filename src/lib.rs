@@ -4,3 +4,4 @@ pub mod data;
 pub mod feed;
 pub mod render;
 pub mod scene;
+pub mod wildlife;

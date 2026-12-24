@@ -32,7 +32,12 @@ impl Renderer {
 
     /// Pixels as blue, green, red, unused: the order Windows bitmaps use. None if the picture can't be made.
     pub fn bgrx(&self, svg: &str, width: u32, height: u32) -> Option<Vec<u8>> {
-        let mut pixels = self.pixmap(svg, width, height)?.take();
+        self.rows(svg, width, 0, height)
+    }
+
+    /// Only the rows from `top` up to `bottom`, in the same order.
+    pub fn rows(&self, svg: &str, width: u32, top: u32, bottom: u32) -> Option<Vec<u8>> {
+        let mut pixels = self.part(svg, width, top, bottom)?.take();
         for pixel in pixels.as_chunks_mut::<4>().0 {
             pixel.swap(0, 2);
         }
@@ -40,9 +45,13 @@ impl Renderer {
     }
 
     pub fn pixmap(&self, svg: &str, width: u32, height: u32) -> Option<tiny_skia::Pixmap> {
+        self.part(svg, width, 0, height)
+    }
+
+    fn part(&self, svg: &str, width: u32, top: u32, bottom: u32) -> Option<tiny_skia::Pixmap> {
         let tree = usvg::Tree::from_str(svg, &self.options).ok()?;
-        let mut pixmap = tiny_skia::Pixmap::new(width, height)?;
-        resvg::render(&tree, tiny_skia::Transform::identity(), &mut pixmap.as_mut());
+        let mut pixmap = tiny_skia::Pixmap::new(width, bottom.checked_sub(top)?)?;
+        resvg::render(&tree, tiny_skia::Transform::from_translate(0.0, -(top as f32)), &mut pixmap.as_mut());
         Some(pixmap)
     }
 }

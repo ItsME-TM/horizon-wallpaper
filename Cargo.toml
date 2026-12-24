@@ -1,6 +1,6 @@
 [package]
 name = "horizon-wallpaper"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "A lightweight live wallpaper for Windows that draws your market, tasks and training as a landscape"
 license-file = "LICENSE.txt"
