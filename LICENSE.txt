@@ -1,0 +1,2 @@
+Copyright (c) 2026 ItsME-TM. All rights reserved.
+The Figtree font in assets/ is under the SIL Open Font License (assets/Figtree-OFL.txt).
