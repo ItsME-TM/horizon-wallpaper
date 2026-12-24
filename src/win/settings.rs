@@ -11,6 +11,8 @@ pub const FLOW_STATE: &str = "Horizon/Flow State";
 
 const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const NAME: &str = "Horizon";
+const OWN: &str = "Software\\Horizon";
+const ANIMALS: &str = "Animals";
 
 pub struct Connection {
     pub address: String,
@@ -56,6 +58,20 @@ pub fn save(target: &str, connection: &Connection) -> bool {
 
 pub fn remove(target: &str) {
     unsafe { CredDeleteW(wide(target).as_ptr(), CRED_TYPE_GENERIC, 0) };
+}
+
+/// On until it is switched off in the tray menu.
+pub fn animals() -> bool {
+    let (mut on, mut size) = (1u32, size_of::<u32>() as u32);
+    let read = unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, wide(OWN).as_ptr(), wide(ANIMALS).as_ptr(), RRF_RT_REG_DWORD, null_mut(), (&mut on as *mut u32).cast(), &mut size)
+    };
+    read != ERROR_SUCCESS || on != 0
+}
+
+pub fn set_animals(on: bool) {
+    let on = on as u32;
+    unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, wide(OWN).as_ptr(), wide(ANIMALS).as_ptr(), REG_DWORD, (&on as *const u32).cast(), size_of::<u32>() as u32) };
 }
 
 pub fn starts_with_windows() -> bool {

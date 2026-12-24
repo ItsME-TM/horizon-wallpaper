@@ -261,12 +261,53 @@ fn campfire(c: &mut Canvas, x: f64, size: f64) {
     }
 }
 
-pub fn draw(input: &Input) -> String {
-    let (pixels_wide, pixels_high) = (input.size.0.max(1) as f64, input.size.1.max(1) as f64);
+/// How the scene sits on the screen, for things drawn over it later.
+pub struct Place {
+    /// Width of the scene; its height is always 1080.
+    pub width: f64,
+    /// Pixels for each unit of the scene.
+    pub scale: f64,
+    /// Sky added above on a tall screen, in units.
+    pub extra: f64,
+    /// The top edge of the front mountain, from left to right.
+    pub front: Vec<(f64, f64)>,
+}
+
+/// The scene's width, its whole height and the sky added above.
+fn measure(size: (u32, u32)) -> (f64, f64, f64) {
+    let (pixels_wide, pixels_high) = (size.0.max(1) as f64, size.1.max(1) as f64);
     let w = (HEIGHT * pixels_wide / pixels_high).max(MIN_WIDTH);
     // On a tall screen the scene keeps its width, with more sky above and more water below.
     let total = w * pixels_high / pixels_wide;
-    let extra = ((total - HEIGHT) / 2.0).max(0.0);
+    (w, total, ((total - HEIGHT) / 2.0).max(0.0))
+}
+
+pub fn place(input: &Input) -> Place {
+    let (width, _, extra) = measure(input.size);
+    let mut front = front_ridge(input, width);
+    let last = front.last().map_or(SHORE, |p| p.1);
+    front.push((width, last + 12.0));
+    Place { width, scale: input.size.0.max(1) as f64 / width, extra, front }
+}
+
+pub fn draw(input: &Input) -> String {
+    picture(input, |c, w, palette| match input.view {
+        View::Day => day(c, input, w, palette),
+        View::Evening => evening(c, input, w, palette),
+    })
+}
+
+/// Only the sky, hills and water. Wherever `draw` differs from this, it shows data.
+pub fn landscape(input: &Input) -> String {
+    picture(input, |c, w, palette| {
+        hills(c, input, w, palette);
+        water(c, w, input.view);
+    })
+}
+
+fn picture(input: &Input, content: impl FnOnce(&mut Canvas, f64, &Palette)) -> String {
+    let (pixels_wide, pixels_high) = (input.size.0.max(1), input.size.1.max(1));
+    let (w, total, extra) = measure(input.size);
     let palette = match input.view {
         View::Day => &DAY,
         View::Evening => &EVENING,
@@ -289,23 +330,44 @@ pub fn draw(input: &Input) -> String {
     c.raw(format_args!(r#"<rect y="{:.1}" width="{w:.1}" height="{:.1}" fill="{}"/>"#, -extra - 1.0, extra + 2.0, palette.sky[0]));
     c.raw(format_args!(r#"<rect width="{w:.1}" height="600" fill="url(#sky)"/>"#));
 
-    match input.view {
-        View::Day => day(&mut c, input, w, palette),
-        View::Evening => evening(&mut c, input, w, palette),
-    }
+    content(&mut c, w, palette);
 
     c.raw(format_args!(r#"<rect y="1079" width="{w:.1}" height="{:.1}" fill="{}"/>"#, extra + 2.0, palette.water[1]));
-    c.text(LEFT, 252.0, 17.0, 400, "#c9d6d3", Align::Start, &fit(input.note, 17.0, 330.0));
     c.out.push_str("</svg>");
     c.out
 }
 
-fn time_and_date(c: &mut Canvas, now: &Now) {
-    c.text(LEFT - 6.0, 166.0, 138.0, 600, TEXT, Align::Start, &clock(now.minutes()));
-    c.text(LEFT, 222.0, 27.0, 400, TEXT, Align::Start, &now.date);
+fn front_ridge(input: &Input, w: f64) -> Vec<(f64, f64)> {
+    let right = w - 60.0;
+    match input.view {
+        View::Day => ridge(input.market.and_then(|m| m.index.as_ref()).map_or(&[], |i| i.history.as_slice()), 0.0, right, 372.0, 540.0),
+        View::Evening => ridge(input.life.map_or(&[], |l| l.training.weeks.as_slice()), 0.0, right, 366.0, 520.0),
+    }
 }
 
-fn water(c: &mut Canvas, w: f64, edge: &str) {
+/// Oil, gold and the market by day; focus time and training in the evening. Returns the top of the front one.
+fn hills(c: &mut Canvas, input: &Input, w: f64, palette: &Palette) -> Vec<(f64, f64)> {
+    match input.view {
+        View::Day => {
+            c.path(&hill(&ridge(world(input.market, "Oil"), 0.0, w, 372.0, 436.0), w), palette.far);
+            c.path(&hill(&ridge(world(input.market, "Gold"), 0.0, w, 410.0, 480.0), w), palette.mid);
+        }
+        View::Evening => c.path(&hill(&ridge(input.life.map_or(&[], |l| l.focus_days.as_slice()), 0.0, w, 356.0, 420.0), w), palette.far),
+    }
+    let front = front_ridge(input, w);
+    c.path(&hill(&front, w), "url(#near)");
+    front
+}
+
+fn time_and_date(c: &mut Canvas, input: &Input) {
+    let now = input.now;
+    c.text(LEFT - 6.0, 166.0, 138.0, 600, TEXT, Align::Start, &clock(now.minutes()));
+    c.text(LEFT, 222.0, 27.0, 400, TEXT, Align::Start, &now.date);
+    c.text(LEFT, 252.0, 17.0, 400, "#c9d6d3", Align::Start, &fit(input.note, 17.0, 330.0));
+}
+
+fn water(c: &mut Canvas, w: f64, view: View) {
+    let edge = if view == View::Day { SUN } else { FIRE };
     c.raw(format_args!(r#"<rect y="{SHORE}" width="{w:.1}" height="380" fill="url(#water)"/>"#));
     c.raw(format_args!(r#"<path d="M0 {SHORE}H{w:.1}" stroke="{edge}" stroke-width="2" opacity="0.55"/>"#));
 }
@@ -372,20 +434,16 @@ fn day(c: &mut Canvas, input: &Input, w: f64, palette: &Palette) {
         c.text(centre, 278.0, 20.0, 400, SUN, Align::Middle, &done);
     }
 
-    // Hills: oil, gold, and the market in front.
-    c.path(&hill(&ridge(world(input.market, "Oil"), 0.0, w, 372.0, 436.0), w), palette.far);
-    c.path(&hill(&ridge(world(input.market, "Gold"), 0.0, w, 410.0, 480.0), w), palette.mid);
+    let front = hills(c, input, w, palette);
     let index = input.market.and_then(|m| m.index.as_ref());
-    let front = ridge(index.map_or(&[], |i| i.history.as_slice()), 0.0, right, 372.0, 540.0);
-    c.path(&hill(&front, w), "url(#near)");
     c.line(&polyline(&front), SUN, 5.0, "");
     if let (Some(_), Some((x, y))) = (index, front.last()) {
         c.circle(*x, *y, 11.0, TEXT);
     }
-    water(c, w, SUN);
+    water(c, w, input.view);
     c.line(&format!("M60 760h90M20 850h110M70 940h70M{} 742h50M{} 880h64M{} 980h40", column - 70.0, column - 90.0, column - 60.0), "#2f5b62", 3.0, "");
 
-    time_and_date(c, now);
+    time_and_date(c, input);
 
     if let Some(market) = input.market {
         market_day(c, market, w, column, &front);
@@ -567,15 +625,13 @@ fn evening(c: &mut Canvas, input: &Input, w: f64, palette: &Palette) {
     let life = input.life.unwrap_or(&empty);
     let training = &life.training;
 
-    c.path(&hill(&ridge(&life.focus_days, 0.0, w, 356.0, 420.0), w), palette.far);
-    let front = ridge(&training.weeks, 0.0, right, 366.0, 520.0);
-    c.path(&hill(&front, w), "url(#near)");
+    let front = hills(c, input, w, palette);
     c.line(&polyline(&front), FIRE, 5.0, "");
     if let (Some(_), Some((x, y))) = (input.life, front.last()) {
         c.circle(*x, *y, 11.0, TEXT);
     }
-    water(c, w, FIRE);
-    time_and_date(c, now);
+    water(c, w, input.view);
+    time_and_date(c, input);
 
     if let Some(market) = input.market {
         let y = index_block(c, market, right, 60.0);

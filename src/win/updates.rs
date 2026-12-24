@@ -33,6 +33,8 @@ pub struct Shown {
     pub life: Option<Life>,
     pub note: String,
     pub tip: String,
+    /// Your own numbers, not the sample.
+    pub real: bool,
 }
 
 pub struct Updates {
@@ -109,7 +111,7 @@ impl Updates {
     pub fn shown(&self) -> Shown {
         let state = lock(&self.state);
         if !state.ready {
-            return Shown { market: None, life: None, note: "Getting your numbers".into(), tip: "Horizon".into() };
+            return Shown { market: None, life: None, note: "Getting your numbers".into(), tip: "Horizon".into(), real: false };
         }
         if !state.market.connected && !state.life.connected {
             let mut market = sample_market();
@@ -119,6 +121,7 @@ impl Updates {
                 life: Some(sample_life()),
                 note: "Sample data, not connected yet".into(),
                 tip: "Horizon: sample data. Click to connect your apps".into(),
+                real: false,
             };
         }
         let problems: Vec<String> = [status("StockPulse", &state.market), status("Flow State", &state.life)].into_iter().flatten().collect();
@@ -129,6 +132,6 @@ impl Updates {
             (None, None) => String::new(),
         };
         let tip = if problems.is_empty() { format!("Horizon: {}", note.to_lowercase()) } else { problems.join("\n") };
-        Shown { market: state.market.data.as_ref().map(|d| d.0.clone()), life: state.life.data.as_ref().map(|d| d.0.clone()), note, tip }
+        Shown { market: state.market.data.as_ref().map(|d| d.0.clone()), life: state.life.data.as_ref().map(|d| d.0.clone()), note, tip, real: true }
     }
 }
