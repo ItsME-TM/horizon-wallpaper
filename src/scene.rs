@@ -1,7 +1,7 @@
 //! Turns the data into one SVG picture. Pure: the same data and time always give the same picture.
 //!
 //! The scene is always 1080 units high; its width follows the screen (1920 on a 16:9 screen).
-use crate::data::{Life, Market, Task};
+use crate::data::{Body, Life, Market, Task};
 use std::fmt::Write;
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -261,6 +261,28 @@ fn campfire(c: &mut Canvas, x: f64, size: f64) {
     }
 }
 
+/// Two footprints, one ahead of the other, on a baseline at `y`.
+fn footprints(c: &mut Canvas, x: f64, y: f64, size: f64) {
+    for (dx, dy) in [(0.26, 0.0), (0.70, 0.26)] {
+        let (x, y) = (x + dx * size, y - dy * size);
+        c.raw(format_args!(r#"<ellipse cx="{x:.1}" cy="{:.1}" rx="{:.1}" ry="{:.1}" fill="{SUN}"/>"#, y - 0.44 * size, 0.17 * size, 0.24 * size));
+        c.raw(format_args!(r#"<ellipse cx="{x:.1}" cy="{:.1}" rx="{:.1}" ry="{:.1}" fill="{SUN}"/>"#, y - 0.06 * size, 0.12 * size, 0.1 * size));
+    }
+}
+
+fn heart(c: &mut Canvas, x: f64, y: f64, size: f64) {
+    let p = |a: f64, b: f64| format!("{:.1} {:.1}", x + a * size, y - b * size);
+    let d = format!(
+        "M{}C{} {} {}C{} {} {}C{} {} {}C{} {} {}Z",
+        p(0.5, -0.06), p(0.2, 0.18), p(0.0, 0.34), p(0.0, 0.55), p(0.0, 0.88), p(0.38, 0.92), p(0.5, 0.62), p(0.62, 0.92), p(1.0, 0.88), p(1.0, 0.55), p(1.0, 0.34), p(0.8, 0.18), p(0.5, -0.06)
+    );
+    c.path(&d, DOWN);
+}
+
+fn steps_today(body: &Body) -> String {
+    body.steps_today.map_or("No steps yet".into(), |steps| format!("{} {}", thousands(steps as f64, 0), if steps == 1 { "step" } else { "steps" }))
+}
+
 /// How the scene sits on the screen, for things drawn over it later.
 pub struct Place {
     /// Width of the scene; its height is always 1080.
@@ -462,6 +484,12 @@ fn day(c: &mut Canvas, input: &Input, w: f64, palette: &Palette) {
         } else {
             c.text(x, 646.0, 21.0, 600, TEXT, Align::Start, "No training yet");
             c.text(x, 672.0, 19.0, 400, TEXT, Align::Start, "Light the fire");
+        }
+        if let Some(body) = &life.body {
+            footprints(c, x, 541.0, 18.0);
+            c.text(x + 28.0, 541.0, 19.0, 600, TEXT, Align::Start, &steps_today(body));
+            heart(c, x, 566.0, 18.0);
+            c.text(x + 28.0, 566.0, 19.0, 400, TEXT, Align::Start, &body.heart_today.map_or("No heart rate".into(), |bpm| format!("{bpm} bpm average")));
         }
     }
 
@@ -684,6 +712,9 @@ fn evening(c: &mut Canvas, input: &Input, w: f64, palette: &Palette) {
             c.text(x, 690.0 - size - 9.0, 19.0, 700, TEXT, Align::Middle, &thousands(kcal, 0));
         }
         c.text(x, 732.0, 19.0, 400, TEXT, Align::Middle, if i == now.weekday { "Today" } else { name });
+        if let Some(steps) = life.body.as_ref().and_then(|b| b.steps_week.get(i).copied().flatten()) {
+            c.text(x, 758.0, 17.0, 400, "#c9d6d3", Align::Middle, &format!("{} steps", thousands(steps as f64, 0)));
+        }
     }
 
     let x = w * 0.64;
@@ -698,6 +729,16 @@ fn evening(c: &mut Canvas, input: &Input, w: f64, palette: &Palette) {
     }
     for (i, line) in lines.iter().enumerate() {
         c.text(x, 556.0 + 32.0 * i as f64, 21.0, 400, TEXT, Align::Start, line);
+    }
+
+    if let Some(body) = &life.body {
+        let (left, y) = (w * 0.64 + 4.0, 744.0);
+        footprints(c, left, y, 28.0);
+        c.text(left + 42.0, y, 28.0, 600, TEXT, Align::Start, &steps_today(body));
+        c.text(left + 42.0, y + 27.0, 19.0, 400, TEXT, Align::Start, "today");
+        heart(c, x, y, 26.0);
+        c.text(x + 40.0, y, 28.0, 600, TEXT, Align::Start, &body.heart_today.map_or("No heart rate yet".into(), |bpm| format!("{bpm} bpm")));
+        c.text(x + 40.0, y + 27.0, 19.0, 400, TEXT, Align::Start, if body.heart_today.is_some() { "average heart rate today" } else { "today" });
     }
 
     let slot = (right - LEFT + 56.0) / 5.0;
@@ -784,6 +825,23 @@ mod tests {
         assert_eq!(current_task(&life, 11 * 60 + 42), ("Now, until 13:00".into(), "Wallpaper data endpoint".into()));
         assert_eq!(current_task(&life, 13 * 60 + 5), ("Next, at 16:00".into(), "Spanish practice".into()));
         assert_eq!(current_task(&Life::default(), 600).1, "Nothing planned");
+    }
+
+    #[test]
+    fn steps_and_heart_rate_show_only_when_sent() {
+        let mut life = sample_life();
+        for hour in [11, 20] {
+            life.body = Some(Body { steps_today: Some(12941), heart_today: Some(66), steps_week: vec![Some(7370), None] });
+            let picture = svg(&now(hour, 0), None, Some(&life), (1920, 1080));
+            assert!(picture.contains("12,941 steps") && picture.contains("66 bpm"));
+            assert_eq!(picture.contains("7,370 steps"), hour == 20);
+            life.body = Some(Body::default());
+            let picture = svg(&now(hour, 0), None, Some(&life), (1920, 1080));
+            assert!(picture.contains("No steps yet") && picture.contains("No heart rate"));
+            life.body = None;
+            let picture = svg(&now(hour, 0), None, Some(&life), (1920, 1080));
+            assert!(!picture.contains("steps") && !picture.contains("heart rate"));
+        }
     }
 
     #[test]
