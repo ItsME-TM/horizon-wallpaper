@@ -359,11 +359,12 @@ fn picture(input: &Input, content: impl FnOnce(&mut Canvas, f64, &Palette)) -> S
     c.out
 }
 
+/// Its lowest point stays above the numbers below it, whatever the data does.
 fn front_ridge(input: &Input, w: f64) -> Vec<(f64, f64)> {
     let right = w - 60.0;
     match input.view {
-        View::Day => ridge(input.market.and_then(|m| m.index.as_ref()).map_or(&[], |i| i.history.as_slice()), 0.0, right, 372.0, 540.0),
-        View::Evening => ridge(input.life.map_or(&[], |l| l.training.weeks.as_slice()), 0.0, right, 366.0, 520.0),
+        View::Day => ridge(input.market.and_then(|m| m.index.as_ref()).map_or(&[], |i| i.history.as_slice()), 0.0, right, 372.0, 518.0),
+        View::Evening => ridge(input.life.map_or(&[], |l| l.training.weeks.as_slice()), 0.0, right, 366.0, 500.0),
     }
 }
 
@@ -841,6 +842,21 @@ mod tests {
             life.body = None;
             let picture = svg(&now(hour, 0), None, Some(&life), (1920, 1080));
             assert!(!picture.contains("steps") && !picture.contains("heart rate"));
+        }
+    }
+
+    #[test]
+    fn the_front_line_never_touches_the_numbers() {
+        let (mut market, mut life) = (sample_market(), sample_life());
+        // High at first and low since: the line runs at its lowest above the right-hand numbers.
+        market.index.as_mut().unwrap().history = vec![9.0, 1.0, 1.0, 1.0];
+        life.training.weeks = vec![2000.0, 0.0, 0.0, 0.0];
+        // The highest text below the line: "6,480 steps" at 541 by day, "35 minutes trained" at 524 in the evening.
+        for (hour, baseline, size) in [(11, 541.0, 19.0), (20, 524.0, 21.0)] {
+            let now = now(hour, 0);
+            let input = Input { now: &now, view: now.view(), market: Some(&market), life: Some(&life), note: "", size: (1920, 1080) };
+            let lowest = front_ridge(&input, 1920.0).iter().map(|p| p.1).fold(0.0, f64::max);
+            assert!(lowest + 2.5 < baseline - 0.72 * size, "{hour}: {lowest}");
         }
     }
 
