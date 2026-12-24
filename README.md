@@ -50,7 +50,7 @@ Make a different key for each app with `openssl rand -hex 32`.
 ## Light on the PC
 
 - Draws once a minute, or when new numbers arrive. It draws on the processor and never uses the graphics card.
-- Animals are drawn on the processor too, only where they are, about 30 times a second while they pass. In between they cost nothing. They come half as often on battery and not at all in battery saver.
+- Animals are drawn on the processor too, only where they are, about 30 times a second while they pass. In between they cost nothing. Measured on Windows at 1920x1080: about 3% of one processor core while they pass, and about 1 MB of memory. Windows itself may use the graphics card a little to show the movement. They come half as often on battery and not at all in battery saver.
 - Does nothing while a game, a full screen app or a maximised window hides the desktop, or while the display is off: no drawing, no animals and no downloads.
 - Asks for numbers every 2 minutes while the Colombo exchange is open (09:30 to 14:40 on the PC's clock), otherwise every 10. Half as often on battery, a quarter in battery saver.
 
