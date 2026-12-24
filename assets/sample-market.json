@@ -1,0 +1,322 @@
+{
+ "version": 1,
+ "live": true,
+ "index": {
+  "value": 21480.6,
+  "changePct": 0.87,
+  "history": [
+   20808.6,
+   20856.6,
+   20824.6,
+   20936.6,
+   20888.6,
+   20960.6,
+   20904.6,
+   21000.6,
+   20936.6,
+   20888.6,
+   20976.6,
+   20944.6,
+   21072.6,
+   21008.6,
+   21096.6,
+   21032.6,
+   21128.6,
+   21072.6,
+   21184.6,
+   21128.6,
+   21248.6,
+   21184.6,
+   21296.6,
+   21248.6,
+   21376.6,
+   21336.6,
+   21480.6
+  ]
+ },
+ "breadth": {
+  "rising": 142,
+  "falling": 78,
+  "unchanged": 31
+ },
+ "rising": [
+  {
+   "symbol": "DIAL",
+   "changePct": 7.4
+  },
+  {
+   "symbol": "LIOC",
+   "changePct": 6.1
+  },
+  {
+   "symbol": "EXPO",
+   "changePct": 5.2
+  },
+  {
+   "symbol": "HAYL",
+   "changePct": 4.6
+  },
+  {
+   "symbol": "JKH",
+   "changePct": 3.9
+  },
+  {
+   "symbol": "MGT",
+   "changePct": 3.3
+  },
+  {
+   "symbol": "TJL",
+   "changePct": 2.8
+  },
+  {
+   "symbol": "CARG",
+   "changePct": 2.3
+  },
+  {
+   "symbol": "HNB",
+   "changePct": 1.9
+  },
+  {
+   "symbol": "COMB",
+   "changePct": 1.6
+  }
+ ],
+ "falling": [
+  {
+   "symbol": "LGL",
+   "changePct": -6.6
+  },
+  {
+   "symbol": "UML",
+   "changePct": -5.4
+  },
+  {
+   "symbol": "CIC",
+   "changePct": -4.4
+  },
+  {
+   "symbol": "DIPD",
+   "changePct": -3.8
+  },
+  {
+   "symbol": "AHUN",
+   "changePct": -3.2
+  },
+  {
+   "symbol": "KFP",
+   "changePct": -2.7
+  },
+  {
+   "symbol": "LION",
+   "changePct": -2.3
+  },
+  {
+   "symbol": "SUN",
+   "changePct": -1.9
+  },
+  {
+   "symbol": "TILE",
+   "changePct": -1.6
+  },
+  {
+   "symbol": "ACL",
+   "changePct": -1.4
+  }
+ ],
+ "mine": [
+  {
+   "symbol": "JKH",
+   "signal": "BUY",
+   "changePct": 3.9
+  },
+  {
+   "symbol": "COMB",
+   "signal": "HOLD",
+   "changePct": 1.6
+  },
+  {
+   "symbol": "SAMP",
+   "signal": "HOLD",
+   "changePct": -0.3
+  },
+  {
+   "symbol": "LIOC",
+   "signal": "BUY",
+   "changePct": 6.1
+  }
+ ],
+ "mineChangePct": 1.1,
+ "world": [
+  {
+   "name": "Oil",
+   "change1dPct": -0.8,
+   "change20dPct": -8.2,
+   "history": [
+    -410,
+    -396,
+    -412,
+    -380,
+    -398,
+    -372,
+    -392,
+    -380,
+    -404,
+    -398,
+    -420,
+    -412,
+    -432,
+    -418,
+    -436,
+    -414,
+    -430,
+    -408,
+    -424,
+    -402,
+    -414
+   ]
+  },
+  {
+   "name": "Gas",
+   "change1dPct": 1.2,
+   "change20dPct": 9.1,
+   "history": []
+  },
+  {
+   "name": "Gold",
+   "change1dPct": 0.4,
+   "change20dPct": 5.6,
+   "history": [
+    -476,
+    -464,
+    -480,
+    -450,
+    -462,
+    -432,
+    -448,
+    -436,
+    -458,
+    -446,
+    -466,
+    -448,
+    -456,
+    -430,
+    -440,
+    -418,
+    -432,
+    -410
+   ]
+  },
+  {
+   "name": "Dollar",
+   "change1dPct": 0.1,
+   "change20dPct": 2.3,
+   "history": []
+  },
+  {
+   "name": "Wheat",
+   "change1dPct": 0.6,
+   "change20dPct": 8.8,
+   "history": []
+  }
+ ],
+ "sectors": [
+  {
+   "name": "Transport",
+   "changePct": 1.9
+  },
+  {
+   "name": "Power",
+   "changePct": 0.8
+  },
+  {
+   "name": "Finance",
+   "changePct": 1.2
+  },
+  {
+   "name": "Hotels",
+   "changePct": -0.4
+  },
+  {
+   "name": "Apparel",
+   "changePct": 2.4
+  },
+  {
+   "name": "Vehicles",
+   "changePct": -1.7
+  },
+  {
+   "name": "Food",
+   "changePct": -1.1
+  }
+ ],
+ "links": [
+  {
+   "from": "Oil",
+   "to": "Transport",
+   "effect": 1,
+   "strength": 3
+  },
+  {
+   "from": "Oil",
+   "to": "Power",
+   "effect": 1,
+   "strength": 2
+  },
+  {
+   "from": "Oil",
+   "to": "Apparel",
+   "effect": 1,
+   "strength": 1
+  },
+  {
+   "from": "Gas",
+   "to": "Hotels",
+   "effect": -1,
+   "strength": 1
+  },
+  {
+   "from": "Gas",
+   "to": "Food",
+   "effect": -1,
+   "strength": 1
+  },
+  {
+   "from": "Gold",
+   "to": "Finance",
+   "effect": 1,
+   "strength": 2
+  },
+  {
+   "from": "Dollar",
+   "to": "Apparel",
+   "effect": 1,
+   "strength": 3
+  },
+  {
+   "from": "Dollar",
+   "to": "Vehicles",
+   "effect": -1,
+   "strength": 3
+  },
+  {
+   "from": "Dollar",
+   "to": "Hotels",
+   "effect": 1,
+   "strength": 1
+  },
+  {
+   "from": "Dollar",
+   "to": "Food",
+   "effect": 1,
+   "strength": 2
+  },
+  {
+   "from": "Wheat",
+   "to": "Food",
+   "effect": -1,
+   "strength": 3
+  }
+ ],
+ "mood": "bullish",
+ "foreignBuying": true
+}

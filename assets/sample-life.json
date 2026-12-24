@@ -1,0 +1,114 @@
+{
+ "version": 1,
+ "tasks": [
+  {
+   "title": "Fix alerts",
+   "time": "08:00",
+   "minutes": 90,
+   "done": true
+  },
+  {
+   "title": "Review pull request",
+   "time": "09:45",
+   "minutes": 60,
+   "done": true
+  },
+  {
+   "title": "Wallpaper data endpoint",
+   "time": "11:00",
+   "minutes": 120,
+   "done": false
+  },
+  {
+   "title": "Spanish practice",
+   "time": "16:00",
+   "minutes": 60,
+   "done": false
+  },
+  {
+   "title": "Kickboxing",
+   "time": "18:30",
+   "minutes": 60,
+   "done": false
+  }
+ ],
+ "tasksDone": 2,
+ "tasksTotal": 5,
+ "overdue": 1,
+ "tomorrow": [
+  "Test wallpaper on second screen",
+  "Reply to code review",
+  "Pay internet bill"
+ ],
+ "focusToday": 95,
+ "focusDays": [
+  40,
+  65,
+  50,
+  90,
+  60,
+  75,
+  55,
+  95,
+  70,
+  60,
+  80,
+  65,
+  100,
+  70,
+  85,
+  60,
+  90,
+  75,
+  110,
+  70,
+  95,
+  85,
+  120,
+  80,
+  100,
+  90,
+  115,
+  85,
+  105,
+  95
+ ],
+ "training": {
+  "streak": 12,
+  "kcalToday": 412,
+  "minutesToday": 35,
+  "roundsToday": 9,
+  "week": [
+   420,
+   310,
+   448,
+   412,
+   null,
+   null,
+   null
+  ],
+  "weeks": [
+   900,
+   1200,
+   1050,
+   1450,
+   1250,
+   1700,
+   1500,
+   1900,
+   1700,
+   2150,
+   2300,
+   1590
+  ]
+ },
+ "games": {
+  "playing": 3,
+  "finished": 14
+ },
+ "freeGames": 1,
+ "books": {
+  "reading": "Sample book",
+  "finishedThisYear": 4
+ }
+}
