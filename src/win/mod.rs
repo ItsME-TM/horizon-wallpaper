@@ -171,7 +171,10 @@ impl App {
             self.drawn.set(Some(minute));
             self.stale.set(false);
         }
-        let mut next = (60 - time.wSecond.min(59) as u32) * 1000 - time.wMilliseconds.min(999) as u32 + 50;
+        let until_minute = (60 - time.wSecond.min(59) as u32) * 1000 - time.wMilliseconds.min(999) as u32 + 50;
+        // A retry can be due before the minute is over.
+        let until_fetch = self.next_fetch.get().saturating_duration_since(Instant::now()).as_millis() as u32;
+        let mut next = until_minute.min(until_fetch.saturating_add(50));
         if self.wanted.get().is_some() {
             self.start_visit(&time);
         } else if self.animals.get() && power() != Power::Saver {
@@ -356,6 +359,7 @@ impl App {
                     MENU_EVENING => Some(View::Evening),
                     _ => None,
                 });
+                settings::set_view(self.fixed_view.get());
                 self.redraw();
             }
             MENU_ANIMALS => {
@@ -476,6 +480,10 @@ unsafe extern "system" fn main_proc(window: HWND, message: u32, wparam: WPARAM, 
         WM_TIMER if wparam == STEP_TIMER => app.step(),
         WM_TIMER => app.tick(),
         NEW_NUMBERS => {
+            let unreached = app.updates.unreached();
+            if unreached > 0 {
+                app.next_fetch.set(Instant::now() + horizon::feed::retry_after(unreached, fetch_every()));
+            }
             app.notice_finished_task();
             app.stale.set(true);
             app.tick();
@@ -578,7 +586,7 @@ pub fn run() {
             renderer: Renderer::new(&extra_fonts()),
             frame: RefCell::default(),
             updates: Updates::start(main),
-            fixed_view: Cell::new(fixed_view),
+            fixed_view: Cell::new(fixed_view.or_else(|| if preview { None } else { settings::view() })),
             drawn: Cell::new(None),
             stale: Cell::new(true),
             display_on: Cell::new(true),
