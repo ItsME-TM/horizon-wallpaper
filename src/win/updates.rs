@@ -26,6 +26,8 @@ struct State {
     round: u32,
     market: Source<Market>,
     life: Source<Life>,
+    /// Tries in a row that couldn't reach an app at all.
+    unreached: u32,
 }
 
 pub struct Shown {
@@ -91,6 +93,8 @@ impl Updates {
                     keep(&mut state.market, market, &time);
                     keep(&mut state.life, life, &time);
                     state.ready = true;
+                    let offline = [&state.market.problem, &state.life.problem].contains(&&Some(FeedError::Offline));
+                    state.unreached = if offline { state.unreached.saturating_add(1) } else { 0 };
                 }
                 unsafe { PostMessageW(window as _, NEW_NUMBERS, 0, 0) };
             }
@@ -100,6 +104,11 @@ impl Updates {
 
     pub fn ask(&self) {
         let _ = self.wake.send(());
+    }
+
+    /// Tries in a row that couldn't reach an app at all, so the next one can come sooner.
+    pub fn unreached(&self) -> u32 {
+        lock(&self.state).unreached
     }
 
     /// After the connections changed.

@@ -1,6 +1,7 @@
 //! What is kept on this PC. Addresses and keys go in Windows Credential Manager, which encrypts them for your
 //! Windows account; nothing is written to a file.
 use super::wide;
+use horizon::scene::View;
 use std::ptr::null_mut;
 use windows_sys::Win32::Foundation::ERROR_SUCCESS;
 use windows_sys::Win32::Security::Credentials::*;
@@ -13,6 +14,7 @@ const RUN: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
 const NAME: &str = "Horizon";
 const OWN: &str = "Software\\Horizon";
 const ANIMALS: &str = "Animals";
+const VIEW: &str = "View";
 
 pub struct Connection {
     pub address: String,
@@ -60,18 +62,42 @@ pub fn remove(target: &str) {
     unsafe { CredDeleteW(wide(target).as_ptr(), CRED_TYPE_GENERIC, 0) };
 }
 
+fn number(name: &str) -> Option<u32> {
+    let (mut value, mut size) = (0u32, size_of::<u32>() as u32);
+    let read = unsafe {
+        RegGetValueW(HKEY_CURRENT_USER, wide(OWN).as_ptr(), wide(name).as_ptr(), RRF_RT_REG_DWORD, null_mut(), (&mut value as *mut u32).cast(), &mut size)
+    };
+    (read == ERROR_SUCCESS).then_some(value)
+}
+
+fn set_number(name: &str, value: u32) {
+    unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, wide(OWN).as_ptr(), wide(name).as_ptr(), REG_DWORD, (&value as *const u32).cast(), size_of::<u32>() as u32) };
+}
+
 /// On until it is switched off in the tray menu.
 pub fn animals() -> bool {
-    let (mut on, mut size) = (1u32, size_of::<u32>() as u32);
-    let read = unsafe {
-        RegGetValueW(HKEY_CURRENT_USER, wide(OWN).as_ptr(), wide(ANIMALS).as_ptr(), RRF_RT_REG_DWORD, null_mut(), (&mut on as *mut u32).cast(), &mut size)
-    };
-    read != ERROR_SUCCESS || on != 0
+    number(ANIMALS) != Some(0)
 }
 
 pub fn set_animals(on: bool) {
-    let on = on as u32;
-    unsafe { RegSetKeyValueW(HKEY_CURRENT_USER, wide(OWN).as_ptr(), wide(ANIMALS).as_ptr(), REG_DWORD, (&on as *const u32).cast(), size_of::<u32>() as u32) };
+    set_number(ANIMALS, on as u32);
+}
+
+/// The view fixed in the tray menu, or none to follow the time of day.
+pub fn view() -> Option<View> {
+    match number(VIEW) {
+        Some(1) => Some(View::Day),
+        Some(2) => Some(View::Evening),
+        _ => None,
+    }
+}
+
+pub fn set_view(view: Option<View>) {
+    set_number(VIEW, match view {
+        None => 0,
+        Some(View::Day) => 1,
+        Some(View::Evening) => 2,
+    });
 }
 
 pub fn starts_with_windows() -> bool {

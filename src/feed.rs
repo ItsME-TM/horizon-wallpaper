@@ -6,6 +6,7 @@ use std::time::Duration;
 const PATH: &str = "/api/wallpaper";
 const MAX_REPLY_BYTES: u64 = 512 * 1024;
 pub const MIN_KEY_LENGTH: usize = 32;
+const FIRST_RETRY: Duration = Duration::from_secs(15);
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum FeedError {
@@ -25,6 +26,15 @@ impl std::fmt::Display for FeedError {
             Self::Offline => write!(f, "can't reach it"),
             Self::Unreadable => write!(f, "reply not understood"),
         }
+    }
+}
+
+/// How long to wait after `failures` tries in a row that didn't get through, instead of `usual`. Starts short,
+/// because Wi-Fi is often not ready right after Windows starts, and doubles until it is as long as `usual`.
+pub fn retry_after(failures: u32, usual: Duration) -> Duration {
+    match failures {
+        0 => usual,
+        tries => FIRST_RETRY.saturating_mul(1 << (tries - 1).min(10)).min(usual),
     }
 }
 
@@ -147,6 +157,14 @@ mod tests {
     #[ignore]
     fn https_works() {
         assert_eq!(fetch::<Market>("https://example.com", "not-a-real-key").unwrap_err(), FeedError::Unavailable(404));
+    }
+
+    #[test]
+    fn retries_soon_then_less_often() {
+        let usual = Duration::from_secs(600);
+        let waits: Vec<u64> = (0..9).map(|failures| retry_after(failures, usual).as_secs()).collect();
+        assert_eq!(waits, [600, 15, 30, 60, 120, 240, 480, 600, 600]);
+        assert_eq!(retry_after(u32::MAX, usual), usual);
     }
 
     #[test]
